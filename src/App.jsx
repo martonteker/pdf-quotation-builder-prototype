@@ -537,6 +537,7 @@ export default function QuotationBuilder(){
     terms:()=><Terms B={brand} terms={terms} L={L} showSources={showDataSources} num={num}/>,
     signature:()=><Signature B={brand} Q={quote} L={L} showSources={showDataSources} num={num}/>,
   });
+  const active=sections.filter(s=>s.on);
   /* Compute section number map: cover=no number, rest get sequential */
   const secNumMap=useMemo(()=>{const m={};let n=0;active.forEach(s=>{if(s.key!=="cover"&&!s.isCustom){n++;m[s.key]=String(n).padStart(2,"0")}});return m},[active]);
   const renderSec=(s)=>{
@@ -551,7 +552,6 @@ export default function QuotationBuilder(){
     const num=secNumMap[s.key]||"";
     return mkRenderers(num)[s.key]?.();
   };
-  const active=sections.filter(s=>s.on);
 
   /* Pagination */
   const A4H=1123,LETTERH=1056,A4W=794;
