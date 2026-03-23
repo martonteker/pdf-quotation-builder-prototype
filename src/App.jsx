@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RTooltip, ResponsiveContainer, AreaChart, Area } from "recharts";
 import {
   FileText, Settings, Palette, LayoutList, Download, ChevronDown, GripVertical, Plus, Trash2,
@@ -141,11 +141,11 @@ const SH=({title,num,L,color,source,showSources})=>{
 
 /* ═══ PDF SECTIONS ═══ */
 /* Cover */
-const Cover=({B,Q,draft,L,version,showSources,leadTimeThreshold})=>{
+const Cover=({B,Q,draft,L,version,showSources,leadTimeThreshold,so={}})=>{
   const isLight=L.cover.bg==="white-border"||L.cover.bg==="inline";
   const coverBg={gradient:`linear-gradient(135deg,${L.palette.primary},${L.palette.primary}AA)`,solid:L.palette.primary,"full-bleed":L.palette.primary,"white-border":C.white,inline:C.white};
   return <div style={{position:"relative"}}>
-    {draft&&<div style={{position:"absolute",top:"38%",left:"50%",transform:"translate(-50%,-50%) rotate(-35deg)",fontSize:96,fontWeight:800,color:C.red+"15",letterSpacing:10,pointerEvents:"none",zIndex:1,opacity:0.5}}>DRAFT</div>}
+    {draft&&so.showDraft!==false&&<div style={{position:"absolute",top:"38%",left:"50%",transform:"translate(-50%,-50%) rotate(-35deg)",fontSize:96,fontWeight:800,color:C.red+"15",letterSpacing:10,pointerEvents:"none",zIndex:1,opacity:0.5}}>DRAFT</div>}
     <div style={{background:coverBg[L.cover.bg]||coverBg.gradient,padding:`${L.cover.padY}px 38px 32px`,color:isLight?C.blue900:"#fff",textAlign:L.cover.align,borderBottom:L.cover.bg==="white-border"?`3px solid ${L.palette.primary}`:"none"}}>
       <div style={{display:"flex",justifyContent:L.cover.align==="center"?"center":"space-between",alignItems:"flex-start",marginBottom:L.id==="compact"?12:28,gap:10}}>
         <div style={{display:"flex",alignItems:"center",gap:8}}>
@@ -153,83 +153,84 @@ const Cover=({B,Q,draft,L,version,showSources,leadTimeThreshold})=>{
           <div style={{textAlign:"left"}}><div style={{fontSize:14,fontWeight:700,fontFamily:L.font}}>{B.companyName}</div><div style={{fontSize:9,opacity:.6}}>{B.tagline}</div></div>
         </div>
         <div style={{display:"flex",alignItems:"center",gap:4}}>
-          {version&&<Badge color={C.blue600} sz="xs">V{version}</Badge>}
-          {draft&&<Badge color={C.red} sz="xs">DRAFT</Badge>}
+          {version&&so.showVersion!==false&&<Badge color={C.blue600} sz="xs">V{version}</Badge>}
+          {draft&&so.showDraft!==false&&<Badge color={C.red} sz="xs">DRAFT</Badge>}
         </div>
       </div>
       <div style={{fontSize:9,fontWeight:700,letterSpacing:2.5,textTransform:"uppercase",marginBottom:5,opacity:.45}}>Quotation</div>
       <Editable value={Q.projectName} onChange={v=>Q._up("projectName",v)} tag="h1" style={{fontSize:L.id==="compact"?18:L.id==="elegant"?30:26,fontWeight:L.id==="elegant"?300:300,margin:"0 0 3px",lineHeight:1.15,fontFamily:L.font}}/>
       <Editable value={Q.assemblyName} onChange={v=>Q._up("assemblyName",v)} style={{fontSize:12,opacity:.7}}/>
     </div>
-    <div style={{padding:`${L.secPad}px 38px`}}>
+    {so.showContactGrid!==false&&<div style={{padding:`${L.secPad}px 38px`}}>
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16,marginBottom:18}}>
         {[["Prepared for",Q.customerName,Q.customerContact,Q.customerEmail],["Prepared by",B.companyName,B.contactName,B.contactEmail]].map(([h,...lines],i)=><div key={i}><div style={{display:"flex",alignItems:"center",gap:3,fontSize:8,fontWeight:700,color:C.grey600,textTransform:"uppercase",letterSpacing:1,marginBottom:5}}><Building2 size={9}/>{h}</div>{lines.map((l,j)=><div key={j} style={{fontSize:j===0?12:10,fontWeight:j===0?600:400,color:j===0?C.blue900:C.grey600,fontFamily:j===0?L.font:"inherit",marginTop:j===0?0:1}}>{l}</div>)}</div>)}
       </div>
       <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:8,padding:12,background:C.blue50,borderRadius:L.radius}}>
         {[{i:Hash,l:"Ref",v:Q.quoteId},{i:Calendar,l:"Date",v:Q.date},{i:Clock,l:"Valid until",v:Q.expiryDate},{i:Package,l:"Batches",v:"5 options"}].map(m=><div key={m.l} style={{textAlign:"center"}}><m.i size={10} color={C.grey600}/><div style={{fontSize:8,color:C.grey600,marginTop:1}}>{m.l}</div><div style={{fontSize:11,fontWeight:600,color:C.blue900,marginTop:1}}>{m.v}</div></div>)}
       </div>
-    </div>
+    </div>}
   </div>;
 };
 
 /* Exec Summary */
-const Summary=({B,costs,batches,showM,risks,L,showSources,leadTimeThreshold,num})=>{
+const Summary=({B,costs,batches,showM,risks,L,showSources,leadTimeThreshold,num,so={}})=>{
   const tot=costs.material+costs.manufacturing+costs.overhead+costs.nre+costs.excess+(showM?costs.margin:0);
   const donut=[{n:"Material",v:costs.material},{n:"Mfg",v:costs.manufacturing},{n:"OH",v:costs.overhead},{n:"NRE",v:costs.nre},{n:"Excess",v:costs.excess}];
   const stacked=batches.map(b=>({b:`${b.batch}`,Mat:Math.round(b.total*b.mat/100),Mfg:Math.round(b.total*b.mfg/100),OH:Math.round(b.total*b.oh/100)}));
   const sevC={high:C.red,medium:C.yellow,low:C.blue600};
   return <div style={{padding:`${L.secPad}px 38px`}}>
     <SH title="Executive summary" num={num} L={L} color={L.palette.primary} source={showSources?SEC_SOURCES.summary:null} showSources={showSources}/>
-    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+    <div style={{display:"grid",gridTemplateColumns:so.showDonut!==false||so.showBarChart!==false?"1fr 1fr":"1fr",gap:16}}>
       <div>
-        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:7,marginBottom:12}}>
+        {so.showKPIs!==false&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:7,marginBottom:12}}>
           {[{l:"Total value",v:`€${fmt(tot)}`,c:L.palette.primary},{l:"Unit @ 500",v:`€${batches[2]?.unit.toFixed(2)}`,c:L.palette.accent},...(showM?[{l:"Margin",v:"15.0%",c:C.green}]:[]),{l:"BOM complete",v:"100%",c:C.blue600}].map(s=><div key={s.l} style={{padding:9,borderRadius:L.radius,background:s.c+"06",border:`1px solid ${s.c}18`}}><div style={{fontSize:7,color:C.grey600,textTransform:"uppercase",fontWeight:600,marginBottom:3}}>{s.l}</div><div style={{fontSize:15,fontWeight:700,color:s.c,fontFamily:L.font}}>{s.v}</div></div>)}
-        </div>
-        {risks.map(r=><div key={r.id} style={{padding:7,borderRadius:L.radius*.6,background:(sevC[r.sev])+"06",border:`1px solid ${sevC[r.sev]}18`,marginBottom:4,display:"flex",gap:5,alignItems:"flex-start"}}><AlertTriangle size={10} color={sevC[r.sev]} style={{flexShrink:0,marginTop:1}}/><Editable value={r.text} onChange={v=>r._up(r.id,v)} style={{fontSize:9.5,color:C.blue900,lineHeight:1.5}}/></div>)}
+        </div>}
+        {so.showRisks!==false&&risks.map(r=><div key={r.id} style={{padding:7,borderRadius:L.radius*.6,background:(sevC[r.sev])+"06",border:`1px solid ${sevC[r.sev]}18`,marginBottom:4,display:"flex",gap:5,alignItems:"flex-start"}}><AlertTriangle size={10} color={sevC[r.sev]} style={{flexShrink:0,marginTop:1}}/><Editable value={r.text} onChange={v=>r._up(r.id,v)} style={{fontSize:9.5,color:C.blue900,lineHeight:1.5}}/></div>)}
       </div>
-      <div style={{display:"flex",flexDirection:"column",alignItems:"center"}}>
-        <div style={{fontSize:9,fontWeight:600,color:C.blue900,marginBottom:2}}>Cost composition</div>
+      {(so.showDonut!==false||so.showBarChart!==false)&&<div style={{display:"flex",flexDirection:"column",alignItems:"center"}}>
+        {so.showDonut!==false&&<><div style={{fontSize:9,fontWeight:600,color:C.blue900,marginBottom:2}}>Cost composition</div>
         <PieChart width={150} height={150}><Pie data={donut} cx={75} cy={75} innerRadius={42} outerRadius={66} paddingAngle={3} dataKey="v" strokeWidth={0}>{donut.map((_,i)=><Cell key={i} fill={CC[i]}/>)}</Pie></PieChart>
-        <div style={{display:"flex",flexWrap:"wrap",gap:6,justifyContent:"center",marginTop:3}}>{donut.map((d,i)=><div key={d.n} style={{display:"flex",alignItems:"center",gap:2,fontSize:8,color:C.grey600}}><div style={{width:5,height:5,borderRadius:2,background:CC[i]}}/>{d.n}</div>)}</div>
-        <div style={{width:"100%",marginTop:8}}>
+        <div style={{display:"flex",flexWrap:"wrap",gap:6,justifyContent:"center",marginTop:3}}>{donut.map((d,i)=><div key={d.n} style={{display:"flex",alignItems:"center",gap:2,fontSize:8,color:C.grey600}}><div style={{width:5,height:5,borderRadius:2,background:CC[i]}}/>{d.n}</div>)}</div></>}
+        {so.showBarChart!==false&&<div style={{width:"100%",marginTop:8}}>
           <div style={{fontSize:8,fontWeight:600,color:C.blue900,textAlign:"center",marginBottom:2}}>Cost by volume</div>
           <ResponsiveContainer width="100%" height={90}><BarChart data={stacked} margin={{top:0,right:0,bottom:0,left:0}}><CartesianGrid strokeDasharray="3 3" stroke={C.grey100}/><XAxis dataKey="b" fontSize={7} tick={{fill:C.grey600}}/><YAxis fontSize={7} tick={{fill:C.grey600}} tickFormatter={v=>`€${(v/1000).toFixed(0)}k`}/><Bar dataKey="Mat" stackId="a" fill={C.blue600}/><Bar dataKey="Mfg" stackId="a" fill={C.orange600}/><Bar dataKey="OH" stackId="a" fill={C.grey600} radius={[2,2,0,0]}/></BarChart></ResponsiveContainer>
-        </div>
-      </div>
+        </div>}
+      </div>}
     </div>
   </div>;
 };
 
 /* Batch Pricing */
-const Batches=({B,batches,L,showSources,num})=><div style={{padding:`${L.secPad}px 38px`}}>
+const Batches=({B,batches,L,showSources,num,so={}})=><div style={{padding:`${L.secPad}px 38px`}}>
   <SH title="Batch pricing" num={num} L={L} color={L.palette.primary} source={showSources?SEC_SOURCES.batches:null} showSources={showSources}/>
-  <div style={{height:160,marginBottom:14}}><ResponsiveContainer width="100%" height="100%"><AreaChart data={batches} margin={{top:4,right:12,bottom:4,left:4}}><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor={L.palette.primary} stopOpacity={.15}/><stop offset="95%" stopColor={L.palette.primary} stopOpacity={0}/></linearGradient></defs><CartesianGrid strokeDasharray="3 3" stroke={C.grey100}/><XAxis dataKey="batch" fontSize={8} tick={{fill:C.grey600}} tickFormatter={v=>`${v} pcs`}/><YAxis fontSize={8} tick={{fill:C.grey600}} tickFormatter={v=>`€${v}`}/><RTooltip contentStyle={{borderRadius:6,border:`1px solid ${C.grey100}`,fontSize:9}} formatter={v=>[`€${v.toFixed(2)}`,"Unit"]}/><Area type="monotone" dataKey="unit" stroke={L.palette.primary} strokeWidth={2.5} fill="url(#pg)" dot={{fill:L.palette.primary,r:3,strokeWidth:0}}/></AreaChart></ResponsiveContainer></div>
-  <table style={{width:"100%",borderCollapse:"separate",borderSpacing:0,fontSize:9.5}}><thead><tr>{["Batch","Unit €","Total €","Mat","Mfg","OH","Margin"].map((h,i)=><th key={h} style={{padding:"7px 7px",textAlign:i?"right":"left",background:L.palette.primary+"06",color:C.blue900,fontWeight:600,fontSize:8,borderBottom:`2px solid ${L.palette.primary}20`}}>{h}</th>)}</tr></thead><tbody>{batches.map((b,idx)=><tr key={b.batch} style={{background:L.stripe&&idx%2?C.blue50+"80":C.white}}><td style={{padding:"7px 7px",fontWeight:600}}>{b.batch.toLocaleString()} pcs</td><td style={{padding:"7px 7px",textAlign:"right",fontWeight:700,color:L.palette.primary}}>€{b.unit.toFixed(2)}</td><td style={{padding:"7px 7px",textAlign:"right"}}>€{b.total.toLocaleString()}</td><td style={{padding:"7px 7px",textAlign:"right",color:C.grey600}}>{b.mat}%</td><td style={{padding:"7px 7px",textAlign:"right",color:C.grey600}}>{b.mfg}%</td><td style={{padding:"7px 7px",textAlign:"right",color:C.grey600}}>{b.oh}%</td><td style={{padding:"7px 7px",textAlign:"right",color:C.green,fontWeight:600}}>{b.mar}%</td></tr>)}</tbody></table>
+  {so.showChart!==false&&<div style={{height:160,marginBottom:14}}><ResponsiveContainer width="100%" height="100%"><AreaChart data={batches} margin={{top:4,right:12,bottom:4,left:4}}><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="5%" stopColor={L.palette.primary} stopOpacity={.15}/><stop offset="95%" stopColor={L.palette.primary} stopOpacity={0}/></linearGradient></defs><CartesianGrid strokeDasharray="3 3" stroke={C.grey100}/><XAxis dataKey="batch" fontSize={8} tick={{fill:C.grey600}} tickFormatter={v=>`${v} pcs`}/><YAxis fontSize={8} tick={{fill:C.grey600}} tickFormatter={v=>`€${v}`}/><RTooltip contentStyle={{borderRadius:6,border:`1px solid ${C.grey100}`,fontSize:9}} formatter={v=>[`€${v.toFixed(2)}`,"Unit"]}/><Area type="monotone" dataKey="unit" stroke={L.palette.primary} strokeWidth={2.5} fill="url(#pg)" dot={{fill:L.palette.primary,r:3,strokeWidth:0}}/></AreaChart></ResponsiveContainer></div>}
+  {so.showTable!==false&&<table style={{width:"100%",borderCollapse:"separate",borderSpacing:0,fontSize:9.5}}><thead><tr>{["Batch","Unit €","Total €","Mat","Mfg","OH","Margin"].map((h,i)=><th key={h} style={{padding:"7px 7px",textAlign:i?"right":"left",background:L.palette.primary+"06",color:C.blue900,fontWeight:600,fontSize:8,borderBottom:`2px solid ${L.palette.primary}20`}}>{h}</th>)}</tr></thead><tbody>{batches.map((b,idx)=><tr key={b.batch} style={{background:L.stripe&&idx%2?C.blue50+"80":C.white}}><td style={{padding:"7px 7px",fontWeight:600}}>{b.batch.toLocaleString()} pcs</td><td style={{padding:"7px 7px",textAlign:"right",fontWeight:700,color:L.palette.primary}}>€{b.unit.toFixed(2)}</td><td style={{padding:"7px 7px",textAlign:"right"}}>€{b.total.toLocaleString()}</td><td style={{padding:"7px 7px",textAlign:"right",color:C.grey600}}>{b.mat}%</td><td style={{padding:"7px 7px",textAlign:"right",color:C.grey600}}>{b.mfg}%</td><td style={{padding:"7px 7px",textAlign:"right",color:C.grey600}}>{b.oh}%</td><td style={{padding:"7px 7px",textAlign:"right",color:C.green,fontWeight:600}}>{b.mar}%</td></tr>)}</tbody></table>}
 </div>;
 
 /* BOM */
-const BOM=({B,items,opts,L,showSources,leadTimeThreshold,num})=>{
+const BOM=({B,items,opts,L,showSources,leadTimeThreshold,num,so={}})=>{
   const activeCount=items.filter(i=>i.life==="Active").length;
   const nrndCount=items.filter(i=>i.life==="NRND").length;
   const eolCount=items.filter(i=>i.life==="EOL").length;
   const obsoleteCount=items.filter(i=>i.life==="Obsolete").length;
+  const cPad=so.condensed?"4px 6px":"5px 6px";
   return <div style={{padding:`${L.secPad}px 38px`}}>
     <SH title="Bill of materials" num={num} L={L} color={L.palette.primary} source={showSources?SEC_SOURCES.bom:null} showSources={showSources}/>
-    {(activeCount+nrndCount+eolCount+obsoleteCount)>0&&<div style={{display:"flex",gap:8,marginBottom:10,padding:"8px 0"}}>
+    {so.showLifecycleBadges!==false&&(activeCount+nrndCount+eolCount+obsoleteCount)>0&&<div style={{display:"flex",gap:8,marginBottom:10,padding:"8px 0"}}>
       {[{label:"Active",count:activeCount,color:C.green},{label:"NRND",count:nrndCount,color:C.yellow},{label:"EOL",count:eolCount,color:C.orange600},{label:"Obsolete",count:obsoleteCount,color:C.red}].filter(x=>x.count>0).map(x=><div key={x.label} style={{display:"flex",alignItems:"center",gap:3,fontSize:8,color:C.grey600}}><div style={{width:8,height:8,borderRadius:2,background:x.color}}/><span style={{fontWeight:600}}>{x.count}</span> {x.label}</div>)}
     </div>}
     <table style={{width:"100%",borderCollapse:"separate",borderSpacing:0,fontSize:9}}><thead><tr>{["#","MPN","Description","Qty","Unit €","Total €","Lead","Life",...(opts.risk?["Risk"]:[])].map((h,i)=><th key={h} style={{padding:"6px 6px",textAlign:i>=3?"right":"left",background:L.palette.primary+"06",fontWeight:600,fontSize:8,borderBottom:`2px solid ${L.palette.primary}20`,whiteSpace:"nowrap"}}>{h}</th>)}</tr></thead>
-    <tbody>{items.map((it,idx)=>{const ll=it.lead>=leadTimeThreshold,nr=it.life!=="Active",ss=it.src<=1;return <tr key={it.id} style={{background:L.stripe&&idx%2?C.blue50+"60":C.white}}><td style={{padding:"5px 6px",color:C.grey600,fontSize:7}}>{idx+1}</td><td style={{padding:"5px 6px",fontWeight:600,fontFamily:"monospace",fontSize:9.5}}>{it.mpn}</td><td style={{padding:"5px 6px",color:C.grey900,maxWidth:160}}>{it.desc}</td><td style={{padding:"5px 6px",textAlign:"right"}}>{it.qty.toLocaleString()}</td><td style={{padding:"5px 6px",textAlign:"right"}}>€{it.price.toFixed(3)}</td><td style={{padding:"5px 6px",textAlign:"right",fontWeight:600}}>€{(it.qty*it.price).toFixed(2)}</td><td style={{padding:"5px 6px",textAlign:"right"}}><span style={{color:ll&&opts.lead?C.red:C.blue900,fontWeight:ll?600:400,display:"inline-flex",alignItems:"center",gap:2}}>{ll&&opts.lead&&<AlertTriangle size={7}/>}{it.lead}w</span></td><td style={{padding:"5px 6px"}}><Badge color={nr?C.yellow:C.green} sz="xs">{it.life}</Badge></td>{opts.risk&&<td style={{padding:"5px 6px"}}>{ss?<Badge color={C.red} sz="xs">Single</Badge>:<span style={{fontSize:7,color:C.grey600}}>{it.src}src</span>}</td>}</tr>})}</tbody></table>
+    <tbody>{items.map((it,idx)=>{const ll=it.lead>=leadTimeThreshold,nr=it.life!=="Active",ss=it.src<=1;return <tr key={it.id} style={{background:L.stripe&&idx%2?C.blue50+"60":C.white}}><td style={{padding:cPad,color:C.grey600,fontSize:7}}>{idx+1}</td><td style={{padding:cPad,fontWeight:600,fontFamily:"monospace",fontSize:so.condensed?8.5:9.5}}>{it.mpn}</td><td style={{padding:cPad,color:C.grey900,maxWidth:160,fontSize:so.condensed?8:undefined}}>{it.desc}</td><td style={{padding:cPad,textAlign:"right"}}>{it.qty.toLocaleString()}</td><td style={{padding:cPad,textAlign:"right"}}>€{it.price.toFixed(3)}</td><td style={{padding:cPad,textAlign:"right",fontWeight:600}}>€{(it.qty*it.price).toFixed(2)}</td><td style={{padding:cPad,textAlign:"right"}}><span style={{color:ll&&opts.lead?C.red:C.blue900,fontWeight:ll?600:400,display:"inline-flex",alignItems:"center",gap:2}}>{ll&&opts.lead&&<AlertTriangle size={7}/>}{it.lead}w</span></td><td style={{padding:cPad}}><Badge color={nr?C.yellow:C.green} sz="xs">{it.life}</Badge></td>{opts.risk&&<td style={{padding:cPad}}>{ss?<Badge color={C.red} sz="xs">Single</Badge>:<span style={{fontSize:7,color:C.grey600}}>{it.src}src</span>}</td>}</tr>})}</tbody></table>
   </div>;
 };
 
 /* PCB Design */
-const PCBDesign=({B,L,showSources,num})=>{
+const PCBDesign=({B,L,showSources,num,so={}})=>{
   return <div style={{padding:`${L.secPad}px 38px`}}>
     <SH title="PCB design preview" num={num} L={L} color={L.palette.primary} source={showSources?SEC_SOURCES.pcb:null} showSources={showSources}/>
-    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:24,marginBottom:16}}>
+    <div style={{display:"grid",gridTemplateColumns:so.showBoard!==false&&(so.showSpecs!==false||so.showStackup!==false||so.showDfm!==false)?"1fr 1fr":"1fr",gap:24,marginBottom:16}}>
       {/* Left: PCB Board Visual */}
-      <div style={{display:"flex",flexDirection:"column",alignItems:"center"}}>
+      {so.showBoard!==false&&<div style={{display:"flex",flexDirection:"column",alignItems:"center"}}>
         <svg width={300} height={280} viewBox="0 0 300 280" style={{border:`1px solid ${C.grey200}`,borderRadius:L.radius,background:"#0d1117"}}>
           <defs>
             <pattern id="pcbGrid" width={10} height={10} patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="#1a2332" strokeWidth="0.4"/></pattern>
@@ -322,10 +323,10 @@ const PCBDesign=({B,L,showSources,num})=>{
           <div style={{fontSize:7,color:C.grey600,opacity:0.6}}>·</div>
           <div style={{fontSize:8,color:C.blue600,fontWeight:600}}>Exported from Luminovo Design tab</div>
         </div>
-      </div>
+      </div>}
       {/* Right: Specifications */}
-      <div>
-        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
+      {(so.showSpecs!==false||so.showStackup!==false||so.showDfm!==false)&&<div>
+        {so.showSpecs!==false&&<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8}}>
           {[
             {l:"Board type",v:"Rigid"},
             {l:"Dimensions",v:"32.0 × 32.0 mm"},
@@ -343,9 +344,9 @@ const PCBDesign=({B,L,showSources,num})=>{
               <div style={{fontSize:10,fontWeight:600,color:C.blue900}}>{item.v}</div>
             </div>
           ))}
-        </div>
+        </div>}
         {/* Layer Stackup */}
-        <div style={{marginTop:12}}>
+        {so.showStackup!==false&&<div style={{marginTop:12}}>
           <div style={{fontSize:8,fontWeight:600,color:C.blue900,marginBottom:6}}>4-layer stackup</div>
           <div style={{display:"flex",flexDirection:"column",gap:1}}>
             {[
@@ -365,76 +366,80 @@ const PCBDesign=({B,L,showSources,num})=>{
               </div>
             ))}
           </div>
-        </div>
+        </div>}
         {/* DFM Analysis */}
-        <div style={{marginTop:10,display:"flex",flexWrap:"wrap",gap:4}}>
+        {so.showDfm!==false&&<div style={{marginTop:10,display:"flex",flexWrap:"wrap",gap:4}}>
           {["✓ DFM passed","6 mil trace","0.3mm drill","IPC Class 2"].map(badge=>(
             <div key={badge} style={{display:"inline-flex",alignItems:"center",gap:3,padding:"3px 8px",borderRadius:4,background:C.green+"12",border:`1px solid ${C.green}25`,fontSize:8,fontWeight:600,color:C.green}}>
               {badge}
             </div>
           ))}
-        </div>
-      </div>
+        </div>}
+      </div>}
     </div>
   </div>;
 };
 
 /* Costs */
-const Costs=({B,costs,showM,L,showSources,num})=>{
+const Costs=({B,costs,showM,L,showSources,num,so={}})=>{
   const rows=[{l:"Material",v:costs.material,i:Package,c:C.blue600},{l:"Manufacturing",v:costs.manufacturing,i:Factory,c:C.orange600},{l:"Overhead",v:costs.overhead,i:Layers,c:C.grey600},{l:"NRE",v:costs.nre,i:Cpu,c:C.green},{l:"Excess",v:costs.excess,i:AlertTriangle,c:C.yellow}];
   if(showM)rows.push({l:"Margin",v:costs.margin,i:DollarSign,c:C.green});
   const tot=rows.reduce((s,r)=>s+r.v,0);
   return <div style={{padding:`${L.secPad}px 38px`}}>
     <SH title="Cost breakdown" num={num} L={L} color={L.palette.primary} source={showSources?SEC_SOURCES.costs:null} showSources={showSources}/>
-    <div style={{display:"grid",gridTemplateColumns:"1.2fr 1fr",gap:20}}>
-      <div>{rows.map(r=><div key={r.l} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"8px 10px",borderBottom:`1px solid ${C.grey100}`}}><div style={{display:"flex",alignItems:"center",gap:6}}><div style={{width:22,height:22,borderRadius:L.radius*.5,background:r.c+"12",display:"flex",alignItems:"center",justifyContent:"center"}}><r.i size={11} color={r.c}/></div><span style={{fontSize:10.5,color:C.blue900}}>{r.l}</span></div><div style={{textAlign:"right"}}><span style={{fontSize:11,fontWeight:600,fontVariantNumeric:"tabular-nums"}}>€{fmt(r.v)}</span><div style={{fontSize:7,color:C.grey600}}>{((r.v/tot)*100).toFixed(1)}%</div></div></div>)}
+    <div style={{display:"grid",gridTemplateColumns:so.showBreakdown!==false&&so.showChart!==false?"1.2fr 1fr":"1fr",gap:20}}>
+      {so.showBreakdown!==false&&<div>{rows.map(r=><div key={r.l} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"8px 10px",borderBottom:`1px solid ${C.grey100}`}}><div style={{display:"flex",alignItems:"center",gap:6}}><div style={{width:22,height:22,borderRadius:L.radius*.5,background:r.c+"12",display:"flex",alignItems:"center",justifyContent:"center"}}><r.i size={11} color={r.c}/></div><span style={{fontSize:10.5,color:C.blue900}}>{r.l}</span></div><div style={{textAlign:"right"}}><span style={{fontSize:11,fontWeight:600,fontVariantNumeric:"tabular-nums"}}>€{fmt(r.v)}</span><div style={{fontSize:7,color:C.grey600}}>{((r.v/tot)*100).toFixed(1)}%</div></div></div>)}
         <div style={{display:"flex",justifyContent:"space-between",padding:"11px 10px",background:L.palette.primary+"06",borderRadius:`0 0 ${L.radius}px ${L.radius}px`}}><span style={{fontSize:11,fontWeight:700,fontFamily:L.font}}>Total</span><span style={{fontSize:16,fontWeight:700,color:L.palette.primary,fontFamily:L.font}}>€{fmt(tot)}</span></div>
-      </div>
-      <ResponsiveContainer width="100%" height={210}><BarChart data={rows.map(r=>({n:r.l,v:r.v}))} layout="vertical" margin={{top:0,right:8,bottom:0,left:0}}><CartesianGrid strokeDasharray="3 3" stroke={C.grey100} horizontal={false}/><XAxis type="number" fontSize={7} tick={{fill:C.grey600}} tickFormatter={v=>`€${(v/1000).toFixed(1)}k`}/><YAxis type="category" dataKey="n" fontSize={7} tick={{fill:C.grey600}} width={60}/><Bar dataKey="v" radius={[0,4,4,0]} barSize={14}>{rows.map((r,i)=><Cell key={i} fill={r.c}/>)}</Bar></BarChart></ResponsiveContainer>
+      </div>}
+      {so.showChart!==false&&<ResponsiveContainer width="100%" height={210}><BarChart data={rows.map(r=>({n:r.l,v:r.v}))} layout="vertical" margin={{top:0,right:8,bottom:0,left:0}}><CartesianGrid strokeDasharray="3 3" stroke={C.grey100} horizontal={false}/><XAxis type="number" fontSize={7} tick={{fill:C.grey600}} tickFormatter={v=>`€${(v/1000).toFixed(1)}k`}/><YAxis type="category" dataKey="n" fontSize={7} tick={{fill:C.grey600}} width={60}/><Bar dataKey="v" radius={[0,4,4,0]} barSize={14}>{rows.map((r,i)=><Cell key={i} fill={r.c}/>)}</Bar></BarChart></ResponsiveContainer>}
     </div>
   </div>;
 };
 
 /* Routing */
-const Routing=({B,steps,L,showSources,num})=><div style={{padding:`${L.secPad}px 38px`}}>
+const Routing=({B,steps,L,showSources,num,so={}})=>{
+  const lanes=so.showLanes!==false?["Supplier","In-house"]:["All"];
+  const getSteps=lane=>lane==="All"?steps:steps.filter(s=>s.site===lane);
+  return <div style={{padding:`${L.secPad}px 38px`}}>
   <SH title="Process routing" num={num} L={L} color={L.palette.primary} source={showSources?SEC_SOURCES.routing:null} showSources={showSources}/>
-  {["Supplier","In-house"].map(lane=>{const ls=steps.filter(s=>s.site===lane);if(!ls.length)return null;return <div key={lane} style={{display:"flex",alignItems:"stretch",marginBottom:5}}>
-    <div style={{width:58,display:"flex",alignItems:"center",justifyContent:"center",fontSize:8,fontWeight:700,color:lane==="Supplier"?C.orange600:C.blue600,background:(lane==="Supplier"?C.orange600:C.blue600)+"08",borderRadius:`${L.radius}px 0 0 ${L.radius}px`,padding:"5px 0"}}>{lane}</div>
-    <div style={{flex:1,display:"flex",alignItems:"center",gap:0,padding:"5px 8px",background:C.grey50,borderRadius:`0 ${L.radius}px ${L.radius}px 0`,border:`1px solid ${C.grey100}`,overflowX:"auto"}}>
-      {ls.map((st,i)=>{const bn=st.name==="Board fab";return <div key={st.id} style={{display:"flex",alignItems:"center"}}><div style={{padding:"6px 8px",borderRadius:L.radius*.6,minWidth:55,textAlign:"center",background:bn?C.red+"08":C.white,border:`1.5px solid ${bn?C.red+"40":C.grey200}`,position:"relative"}}>{bn&&<div style={{position:"absolute",top:-5,right:-2,background:C.red,color:"#fff",fontSize:6,fontWeight:700,padding:"1px 3px",borderRadius:3}}>CRITICAL</div>}<div style={{fontSize:8,fontWeight:600,whiteSpace:"nowrap"}}>{st.name}</div><div style={{fontSize:7,color:C.grey600}}>{st.dur}</div><div style={{fontSize:7,color:C.blue600,fontWeight:600}}>€{st.cost}</div></div>{i<ls.length-1&&<ArrowRight size={9} color={C.grey200} style={{margin:"0 1px",flexShrink:0}}/>}</div>})}
+  {lanes.map(lane=>{const ls=getSteps(lane);if(!ls.length)return null;return <div key={lane} style={{display:"flex",alignItems:"stretch",marginBottom:5}}>
+    {so.showLanes!==false&&<div style={{width:58,display:"flex",alignItems:"center",justifyContent:"center",fontSize:8,fontWeight:700,color:lane==="Supplier"?C.orange600:C.blue600,background:(lane==="Supplier"?C.orange600:C.blue600)+"08",borderRadius:`${L.radius}px 0 0 ${L.radius}px`,padding:"5px 0"}}>{lane}</div>}
+    <div style={{flex:1,display:"flex",alignItems:"center",gap:0,padding:"5px 8px",background:C.grey50,borderRadius:so.showLanes!==false?`0 ${L.radius}px ${L.radius}px 0`:`${L.radius}px`,border:`1px solid ${C.grey100}`,overflowX:"auto"}}>
+      {ls.map((st,i)=>{const bn=st.name==="Board fab";return <div key={st.id} style={{display:"flex",alignItems:"center"}}><div style={{padding:"6px 8px",borderRadius:L.radius*.6,minWidth:55,textAlign:"center",background:bn?C.red+"08":C.white,border:`1.5px solid ${bn?C.red+"40":C.grey200}`,position:"relative"}}>{so.showCritical!==false&&bn&&<div style={{position:"absolute",top:-5,right:-2,background:C.red,color:"#fff",fontSize:6,fontWeight:700,padding:"1px 3px",borderRadius:3}}>CRITICAL</div>}<div style={{fontSize:8,fontWeight:600,whiteSpace:"nowrap"}}>{st.name}</div><div style={{fontSize:7,color:C.grey600}}>{st.dur}</div><div style={{fontSize:7,color:C.blue600,fontWeight:600}}>€{st.cost}</div></div>{i<ls.length-1&&<ArrowRight size={9} color={C.grey200} style={{margin:"0 1px",flexShrink:0}}/>}</div>})}
     </div>
   </div>})}
 </div>;
+};
 
 /* Services */
-const Svcs=({B,services,L,qty=500,showSources,num})=>{
+const Svcs=({B,services,L,qty=500,showSources,num,so={}})=>{
   const inc=services.filter(s=>s.on),avl=services.filter(s=>!s.on);
   return <div style={{padding:`${L.secPad}px 38px`}}>
     <SH title="Optional services" num={num} L={L} color={L.palette.primary} source={showSources?SEC_SOURCES.services:null} showSources={showSources}/>
-    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:16}}>
+    <div style={{display:"grid",gridTemplateColumns:so.showChart!==false?"1fr 1fr":"1fr",gap:16}}>
       <div>
         {inc.length>0&&<>{inc.map(s=><div key={s.id} style={{display:"flex",alignItems:"center",gap:7,padding:"6px 9px",borderRadius:L.radius,background:C.green+"06",border:`1px solid ${C.green}18`,marginBottom:3}}><CheckCircle size={11} color={C.green}/><div style={{flex:1}}><div style={{fontSize:10,fontWeight:600}}>{s.name}</div><div style={{fontSize:8,color:C.grey600}}>{s.desc}</div></div><div style={{fontSize:10,fontWeight:600,color:C.green}}>€{fmt(s.base+s.per*qty)}</div></div>)}</>}
-        {avl.length>0&&<><div style={{fontSize:8,fontWeight:700,color:C.orange600,textTransform:"uppercase",marginTop:6,marginBottom:3}}>Available add-ons</div>{avl.map(s=><div key={s.id} style={{display:"flex",alignItems:"center",gap:7,padding:"7px 9px",borderRadius:L.radius,border:`1px dashed ${s.color}35`,background:s.color+"04",marginBottom:3}}><Zap size={11} color={s.color}/><div style={{flex:1}}><div style={{fontSize:10,fontWeight:600}}>{s.name}</div><div style={{fontSize:8,color:C.grey600}}>{s.desc}</div></div><div style={{textAlign:"right"}}><div style={{fontSize:11,fontWeight:700,color:s.color}}>+€{fmt(s.base+s.per*qty)}</div><div style={{fontSize:7,color:C.grey600}}>€{s.per.toFixed(2)}/u</div></div></div>)}</>}
+        {so.showAddons!==false&&avl.length>0&&<><div style={{fontSize:8,fontWeight:700,color:C.orange600,textTransform:"uppercase",marginTop:6,marginBottom:3}}>Available add-ons</div>{avl.map(s=><div key={s.id} style={{display:"flex",alignItems:"center",gap:7,padding:"7px 9px",borderRadius:L.radius,border:`1px dashed ${s.color}35`,background:s.color+"04",marginBottom:3}}><Zap size={11} color={s.color}/><div style={{flex:1}}><div style={{fontSize:10,fontWeight:600}}>{s.name}</div><div style={{fontSize:8,color:C.grey600}}>{s.desc}</div></div><div style={{textAlign:"right"}}><div style={{fontSize:11,fontWeight:700,color:s.color}}>+€{fmt(s.base+s.per*qty)}</div><div style={{fontSize:7,color:C.grey600}}>€{s.per.toFixed(2)}/u</div></div></div>)}</>}
       </div>
-      <ResponsiveContainer width="100%" height={180}><BarChart data={services.map(s=>({n:s.name.split(" ")[0],v:s.base+s.per*qty,on:s.on}))} layout="vertical" margin={{top:0,right:8,bottom:0,left:0}}><CartesianGrid strokeDasharray="3 3" stroke={C.grey100} horizontal={false}/><XAxis type="number" fontSize={7} tick={{fill:C.grey600}} tickFormatter={v=>`€${v}`}/><YAxis type="category" dataKey="n" fontSize={7} tick={{fill:C.grey600}} width={50}/><Bar dataKey="v" radius={[0,4,4,0]} barSize={12}>{services.map((s,i)=><Cell key={i} fill={s.on?C.green:s.color} opacity={s.on?1:.5}/>)}</Bar></BarChart></ResponsiveContainer>
+      {so.showChart!==false&&<ResponsiveContainer width="100%" height={180}><BarChart data={services.map(s=>({n:s.name.split(" ")[0],v:s.base+s.per*qty,on:s.on}))} layout="vertical" margin={{top:0,right:8,bottom:0,left:0}}><CartesianGrid strokeDasharray="3 3" stroke={C.grey100} horizontal={false}/><XAxis type="number" fontSize={7} tick={{fill:C.grey600}} tickFormatter={v=>`€${v}`}/><YAxis type="category" dataKey="n" fontSize={7} tick={{fill:C.grey600}} width={50}/><Bar dataKey="v" radius={[0,4,4,0]} barSize={12}>{services.map((s,i)=><Cell key={i} fill={s.on?C.green:s.color} opacity={s.on?1:.5}/>)}</Bar></BarChart></ResponsiveContainer>}
     </div>
   </div>;
 };
 
 /* Terms */
-const Terms=({B,terms,L,showSources,num})=><div style={{padding:`${L.secPad}px 38px`}}>
+const Terms=({B,terms,L,showSources,num,so={}})=><div style={{padding:`${L.secPad}px 38px`}}>
   <SH title="Terms & conditions" num={num} L={L} color={L.palette.primary} source={showSources?SEC_SOURCES.terms:null} showSources={showSources}/>
-  <div style={{columns:2,columnGap:22,fontSize:9.5,color:C.grey600,lineHeight:1.6}}>{terms.map(t=><p key={t.id} style={{margin:"0 0 7px",breakInside:"avoid"}}><strong style={{color:C.blue900}}>{t.title}.</strong> {t.text}</p>)}</div>
+  <div style={{columns:so.twoColumn!==false?2:1,columnGap:22,fontSize:9.5,color:C.grey600,lineHeight:1.6}}>{terms.map(t=><p key={t.id} style={{margin:"0 0 7px",breakInside:"avoid"}}><strong style={{color:C.blue900}}>{t.title}.</strong> {t.text}</p>)}</div>
 </div>;
 
 /* ═══ SIGNATURE SECTION ═══ */
-const Signature=({B,Q,L,showSources,num})=><div style={{padding:`${L.secPad}px 38px`}}>
+const Signature=({B,Q,L,showSources,num,so={}})=><div style={{padding:`${L.secPad}px 38px`}}>
   <SH title="Acceptance & signature" num={num} L={L} color={L.palette.primary} source={showSources?SEC_SOURCES.signature:null} showSources={showSources}/>
   <div style={{fontSize:10,color:C.grey600,lineHeight:1.6,marginBottom:18}}>
     By signing below, the undersigned parties confirm agreement to the terms, pricing, and scope outlined in this quotation. This document becomes a binding order upon signature by both parties.
   </div>
-  <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:24}}>
-    {[{role:"Seller",company:B.companyName,name:B.contactName},{role:"Buyer / Customer",company:Q.customerName,name:Q.customerContact}].map(p=>(
+  <div style={{display:"grid",gridTemplateColumns:so.showBothParties!==false?"1fr 1fr":"1fr",gap:24}}>
+    {[{role:"Seller",company:B.companyName,name:B.contactName},...(so.showBothParties!==false?[{role:"Buyer / Customer",company:Q.customerName,name:Q.customerContact}]:[])].map(p=>(
       <div key={p.role} style={{padding:16,borderRadius:L.radius,border:`1.5px solid ${C.grey200}`,background:C.grey50}}>
         <div style={{fontSize:9,fontWeight:700,color:L.palette.primary,textTransform:"uppercase",letterSpacing:1,marginBottom:12}}>{p.role}</div>
         <div style={{borderBottom:`1.5px solid ${C.blue900}`,height:48,marginBottom:8,display:"flex",alignItems:"flex-end",paddingBottom:4}}>
@@ -449,12 +454,12 @@ const Signature=({B,Q,L,showSources,num})=><div style={{padding:`${L.secPad}px 3
       </div>
     ))}
   </div>
-  <div style={{marginTop:14,padding:"10px 14px",borderRadius:L.radius,background:L.palette.primary+"06",border:`1px solid ${L.palette.primary}18`,display:"flex",alignItems:"center",gap:8}}>
+  {so.showOrderRef!==false&&<div style={{marginTop:14,padding:"10px 14px",borderRadius:L.radius,background:L.palette.primary+"06",border:`1px solid ${L.palette.primary}18`,display:"flex",alignItems:"center",gap:8}}>
     <Info size={12} color={L.palette.primary}/>
     <div style={{fontSize:9,color:C.grey600,lineHeight:1.5}}>
       <strong style={{color:C.blue900}}>Order reference:</strong> Upon signature, this quotation becomes order <strong style={{color:L.palette.primary}}>{Q.quoteId}</strong>. Please return a signed copy to <strong style={{color:C.blue900}}>{B.contactEmail}</strong>.
     </div>
-  </div>
+  </div>}
 </div>;
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -516,6 +521,22 @@ export default function QuotationBuilder(){
   const[opts,setOpts]=useState({showMargins:false,lead:true,risk:false});
   const togO=k=>setOpts(p=>({...p,[k]:!p[k]}));
 
+  /* Per-section config */
+  const[secOpts,setSecOpts]=useState({
+    cover:{showDraft:true,showVersion:true,showContactGrid:true},
+    summary:{showDonut:true,showBarChart:true,showRisks:true,showKPIs:true},
+    batches:{showChart:true,showTable:true},
+    bom:{showLifecycleBadges:true,showLeadWarnings:true,showRiskCol:false,condensed:false},
+    pcb:{showSpecs:true,showStackup:true,showDfm:true,showBoard:true},
+    costs:{showChart:true,showBreakdown:true},
+    routing:{showLanes:true,showCritical:true},
+    services:{showChart:true,showAddons:true},
+    terms:{twoColumn:true},
+    signature:{showOrderRef:true,showBothParties:true},
+  });
+  const upSO=(sec,k,v)=>setSecOpts(p=>({...p,[sec]:{...p[sec],[k]:v}}));
+  const togSO=(sec,k)=>setSecOpts(p=>({...p,[sec]:{...p[sec],[k]:!p[sec][k]}}));
+
   /* Saved templates */
   const[saved,setSaved]=useState([]);
   const saveTemplate=name=>{
@@ -526,16 +547,16 @@ export default function QuotationBuilder(){
   /* Renderers — num is passed dynamically from renderSec */
   const risksCtx=risks.map(r=>({...r,_up:upRisk}));
   const mkRenderers=(num)=>({
-    cover:()=><Cover B={brand} Q={qCtx} draft={isDraft} L={L} version={quoteVersion} showSources={showDataSources} leadTimeThreshold={leadTimeThreshold}/>,
-    summary:()=><Summary B={brand} costs={costs} batches={batches} showM={opts.showMargins} risks={risksCtx} L={L} showSources={showDataSources} leadTimeThreshold={leadTimeThreshold} num={num}/>,
-    batches:()=><Batches B={brand} batches={batches} L={L} showSources={showDataSources} num={num}/>,
-    bom:()=><BOM B={brand} items={items} opts={opts} L={L} showSources={showDataSources} leadTimeThreshold={leadTimeThreshold} num={num}/>,
-    pcb:()=><PCBDesign B={brand} L={L} showSources={showDataSources} num={num}/>,
-    costs:()=><Costs B={brand} costs={costs} showM={opts.showMargins} L={L} showSources={showDataSources} num={num}/>,
-    routing:()=><Routing B={brand} steps={steps} L={L} showSources={showDataSources} num={num}/>,
-    services:()=><Svcs B={brand} services={services} L={L} showSources={showDataSources} num={num}/>,
-    terms:()=><Terms B={brand} terms={terms} L={L} showSources={showDataSources} num={num}/>,
-    signature:()=><Signature B={brand} Q={quote} L={L} showSources={showDataSources} num={num}/>,
+    cover:()=><Cover B={brand} Q={qCtx} draft={isDraft} L={L} version={quoteVersion} showSources={showDataSources} leadTimeThreshold={leadTimeThreshold} so={secOpts.cover}/>,
+    summary:()=><Summary B={brand} costs={costs} batches={batches} showM={opts.showMargins} risks={risksCtx} L={L} showSources={showDataSources} leadTimeThreshold={leadTimeThreshold} num={num} so={secOpts.summary}/>,
+    batches:()=><Batches B={brand} batches={batches} L={L} showSources={showDataSources} num={num} so={secOpts.batches}/>,
+    bom:()=><BOM B={brand} items={items} opts={opts} L={L} showSources={showDataSources} leadTimeThreshold={leadTimeThreshold} num={num} so={secOpts.bom}/>,
+    pcb:()=><PCBDesign B={brand} L={L} showSources={showDataSources} num={num} so={secOpts.pcb}/>,
+    costs:()=><Costs B={brand} costs={costs} showM={opts.showMargins} L={L} showSources={showDataSources} num={num} so={secOpts.costs}/>,
+    routing:()=><Routing B={brand} steps={steps} L={L} showSources={showDataSources} num={num} so={secOpts.routing}/>,
+    services:()=><Svcs B={brand} services={services} L={L} showSources={showDataSources} num={num} so={secOpts.services}/>,
+    terms:()=><Terms B={brand} terms={terms} L={L} showSources={showDataSources} num={num} so={secOpts.terms}/>,
+    signature:()=><Signature B={brand} Q={quote} L={L} showSources={showDataSources} num={num} so={secOpts.signature}/>,
   });
   const active=sections.filter(s=>s.on);
   /* Compute section number map: cover=no number, rest get sequential */
@@ -660,6 +681,70 @@ export default function QuotationBuilder(){
             {isX&&s.isCustom&&<div style={{padding:"6px 8px 8px",background:C.orange600+"04",border:`1px solid ${C.orange600}12`,borderTop:"none",borderRadius:"0 0 5px 5px"}}>
               <div style={{display:"flex",gap:3,marginBottom:6,flexWrap:"wrap"}}>{["text","callout","divider","heading"].map(st=><Pill key={st} active={s.style===st} onClick={()=>upCustom(s.key,"style",st)} color={C.orange600}>{st}</Pill>)}</div>
               {s.style!=="divider"&&<><Field label="Heading" value={s.heading||""} onChange={v=>upCustom(s.key,"heading",v)} small/><textarea value={s.content} onChange={e=>upCustom(s.key,"content",e.target.value)} rows={2} style={{width:"100%",fontSize:9,border:`1px solid ${C.grey200}`,borderRadius:4,padding:"4px 6px",resize:"vertical",fontFamily:"inherit",outline:"none",boxSizing:"border-box"}}/></>}
+            </div>}
+            {isX&&!s.isCustom&&secOpts[s.key]&&<div style={{padding:"8px 8px 10px",background:L.palette.primary+"04",border:`1px solid ${L.palette.primary}12`,borderTop:"none",borderRadius:"0 0 5px 5px"}}>
+              <div style={{fontSize:8,fontWeight:600,color:L.palette.primary,textTransform:"uppercase",letterSpacing:.5,marginBottom:6}}>Section options</div>
+              <div style={{display:"flex",flexDirection:"column",gap:5}}>
+                {s.key==="cover"&&<>
+                  <Toggle on={isDraft} set={setIsDraft} label="Show DRAFT watermark" sm/>
+                  <Toggle on={secOpts.cover.showVersion} set={()=>togSO("cover","showVersion")} label="Show version badge" sm/>
+                  <Toggle on={secOpts.cover.showContactGrid} set={()=>togSO("cover","showContactGrid")} label="Show contact details grid" sm/>
+                  <div style={{marginTop:2}}><div style={{fontSize:9,color:C.grey600,marginBottom:2,fontWeight:500}}>Cover alignment</div><div style={{display:"flex",gap:3}}>{["left","center"].map(a=><Pill key={a} active={L.cover.align===a} onClick={()=>setL(p=>({...p,cover:{...p.cover,align:a}}))} color={L.palette.primary}>{a}</Pill>)}</div></div>
+                </>}
+                {s.key==="summary"&&<>
+                  <Toggle on={secOpts.summary.showDonut} set={()=>togSO("summary","showDonut")} label="Cost composition chart" sm/>
+                  <Toggle on={secOpts.summary.showBarChart} set={()=>togSO("summary","showBarChart")} label="Cost by volume chart" sm/>
+                  <Toggle on={secOpts.summary.showRisks} set={()=>togSO("summary","showRisks")} label="Risk alerts" sm/>
+                  <Toggle on={secOpts.summary.showKPIs} set={()=>togSO("summary","showKPIs")} label="KPI cards" sm/>
+                  <div style={{marginTop:2}}><button onClick={addRisk} style={{width:"100%",padding:"4px 0",borderRadius:4,border:`1px dashed ${C.red}30`,background:C.red+"04",fontSize:8,cursor:"pointer",color:C.red,fontWeight:600,display:"flex",alignItems:"center",justifyContent:"center",gap:3}}><Plus size={8}/>Add risk alert</button></div>
+                </>}
+                {s.key==="batches"&&<>
+                  <Toggle on={secOpts.batches.showChart} set={()=>togSO("batches","showChart")} label="Unit price curve chart" sm/>
+                  <Toggle on={secOpts.batches.showTable} set={()=>togSO("batches","showTable")} label="Pricing table" sm/>
+                </>}
+                {s.key==="bom"&&<>
+                  <Toggle on={secOpts.bom.showLifecycleBadges} set={()=>togSO("bom","showLifecycleBadges")} label="Lifecycle status badges" sm/>
+                  <Toggle on={opts.lead} set={()=>togO("lead")} label="Lead time warnings" sm/>
+                  <Toggle on={opts.risk} set={()=>togO("risk")} label="Supply risk column" sm/>
+                  <Toggle on={secOpts.bom.condensed} set={()=>togSO("bom","condensed")} label="Condensed rows (less padding)" sm/>
+                  <div style={{marginTop:2}}><Slider label="Lead time threshold" value={leadTimeThreshold} onChange={setLeadTimeThreshold} min={4} max={26} unit="w" color={C.red}/></div>
+                </>}
+                {s.key==="pcb"&&<>
+                  <Toggle on={secOpts.pcb.showBoard} set={()=>togSO("pcb","showBoard")} label="PCB board visual" sm/>
+                  <Toggle on={secOpts.pcb.showSpecs} set={()=>togSO("pcb","showSpecs")} label="Specifications grid" sm/>
+                  <Toggle on={secOpts.pcb.showStackup} set={()=>togSO("pcb","showStackup")} label="Layer stackup" sm/>
+                  <Toggle on={secOpts.pcb.showDfm} set={()=>togSO("pcb","showDfm")} label="DFM compliance badges" sm/>
+                </>}
+                {s.key==="costs"&&<>
+                  <Toggle on={secOpts.costs.showBreakdown} set={()=>togSO("costs","showBreakdown")} label="Line-item breakdown" sm/>
+                  <Toggle on={secOpts.costs.showChart} set={()=>togSO("costs","showChart")} label="Horizontal bar chart" sm/>
+                  <Toggle on={opts.showMargins} set={()=>togO("showMargins")} label="Show margins (open calc)" sm/>
+                </>}
+                {s.key==="routing"&&<>
+                  <Toggle on={secOpts.routing.showLanes} set={()=>togSO("routing","showLanes")} label="Supplier / In-house lanes" sm/>
+                  <Toggle on={secOpts.routing.showCritical} set={()=>togSO("routing","showCritical")} label="Critical path badges" sm/>
+                </>}
+                {s.key==="services"&&<>
+                  <Toggle on={secOpts.services.showChart} set={()=>togSO("services","showChart")} label="Services comparison chart" sm/>
+                  <Toggle on={secOpts.services.showAddons} set={()=>togSO("services","showAddons")} label="Available add-ons section" sm/>
+                  <div style={{fontSize:8,fontWeight:600,color:C.blue900,marginTop:4,marginBottom:2}}>Toggle services</div>
+                  {services.map(sv=><Toggle key={sv.id} on={sv.on} set={()=>togSvc(sv.id)} label={sv.name} sm/>)}
+                </>}
+                {s.key==="terms"&&<>
+                  <Toggle on={secOpts.terms.twoColumn} set={()=>togSO("terms","twoColumn")} label="Two-column layout" sm/>
+                  <div style={{fontSize:8,fontWeight:600,color:C.blue900,marginTop:4,marginBottom:2}}>Terms ({terms.length})</div>
+                  {terms.map(t=><div key={t.id} style={{display:"flex",alignItems:"center",gap:4,fontSize:8}}>
+                    <span style={{flex:1,color:C.blue900,fontWeight:500}}>{t.title}</span>
+                    <button onClick={()=>rmTerm(t.id)} style={{background:"none",border:"none",cursor:"pointer",color:C.grey600,padding:1}}><Trash2 size={8}/></button>
+                  </div>)}
+                  <button onClick={addTerm} style={{width:"100%",padding:"4px 0",borderRadius:4,border:`1px dashed ${L.palette.primary}30`,background:L.palette.primary+"04",fontSize:8,cursor:"pointer",color:L.palette.primary,fontWeight:600,display:"flex",alignItems:"center",justifyContent:"center",gap:3,marginTop:2}}><Plus size={8}/>Add term</button>
+                </>}
+                {s.key==="signature"&&<>
+                  <Toggle on={secOpts.signature.showBothParties} set={()=>togSO("signature","showBothParties")} label="Both parties (Seller + Buyer)" sm/>
+                  <Toggle on={secOpts.signature.showOrderRef} set={()=>togSO("signature","showOrderRef")} label="Order reference note" sm/>
+                </>}
+              </div>
+              {SEC_SOURCES[s.key]&&<div style={{marginTop:6,padding:"4px 6px",borderRadius:3,background:SEC_SOURCES[s.key].color+"08",fontSize:7,color:SEC_SOURCES[s.key].color,fontWeight:600}}>Data source: {SEC_SOURCES[s.key].label}</div>}
             </div>}
             <div style={{display:"flex",justifyContent:"center",opacity:0,transition:"opacity 120ms",height:8}} onMouseEnter={e=>e.currentTarget.style.opacity=1} onMouseLeave={e=>e.currentTarget.style.opacity=0}>
               <button onClick={()=>addCustom(idx)} style={{display:"flex",alignItems:"center",gap:2,padding:"1px 6px",borderRadius:3,border:`1px dashed ${C.orange600}30`,background:C.orange600+"04",fontSize:7,cursor:"pointer",color:C.orange600,fontWeight:600}}><Plus size={7}/>Custom block</button>
